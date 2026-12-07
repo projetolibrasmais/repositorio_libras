@@ -11,15 +11,16 @@ use App\Repositories\Eloquent\SinalRepository;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Gate;
 
 class SinalController extends Controller implements HasMiddleware
 {
-
     protected $sinalRepository;
 
-    public function __construct(SinalRepository $sinalRepository){
+    public function __construct(SinalRepository $sinalRepository)
+    {
         $this->sinalRepository = $sinalRepository;
-    }   
+    }
 
     /**
      * Middleware assignment.
@@ -29,7 +30,7 @@ class SinalController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:view_sinais', only: ['index', 'show']),
             new Middleware('permission:create_sinais', only: ['create', 'store']),
-            new Middleware('permission:edit_sinais', only: ['edit', 'update']),
+            new Middleware('permission:edit_sinais', only: ['edit', 'update', 'destroyImage']),
             new Middleware('permission:delete_sinais', only: ['destroy']),
             new Middleware('permission:restore_sinais', only: ['restore']),
             new Middleware('permission:force_delete_sinais', only: ['forceDelete']),
@@ -43,6 +44,7 @@ class SinalController extends Controller implements HasMiddleware
     {
         $sinais = $this->sinalRepository->all($request, 15);
         $categorias = Categoria::orderBy('nome')->get();
+
         return view('sinais.index', compact('sinais', 'categorias'));
     }
 
@@ -52,6 +54,7 @@ class SinalController extends Controller implements HasMiddleware
     public function create()
     {
         $categorias = Categoria::select('id', 'nome')->get();
+
         return view('sinais.create', compact('categorias'));
     }
 
@@ -61,6 +64,7 @@ class SinalController extends Controller implements HasMiddleware
     public function store(StoreSinalRequest $request)
     {
         $sinal = $this->sinalRepository->create($request->validated());
+
         return redirect()->route('sinais.index')->with('success', 'Sinal criado com sucesso.');
     }
 
@@ -83,6 +87,7 @@ class SinalController extends Controller implements HasMiddleware
         $video = $sinal->video;
 
         $categorias = Categoria::select('id', 'nome')->get();
+
         return view('sinais.edit', compact('sinal', 'categorias', 'video'));
     }
 
@@ -90,9 +95,10 @@ class SinalController extends Controller implements HasMiddleware
      * Update the specified resource in storage.
      */
     public function update(UpdateSinalRequest $request, Sinal $sinal)
-    {      
-        
+    {
+
         $sinal = $this->sinalRepository->update($sinal->id, $request->validated());
+
         return redirect()->route('sinais.show', $sinal)->with('success', 'Sinal atualizado com sucesso.');
     }
 
@@ -102,6 +108,7 @@ class SinalController extends Controller implements HasMiddleware
     public function destroy(Sinal $sinal)
     {
         $this->sinalRepository->delete($sinal->id);
+
         return redirect()->route('sinais.index')->with('success', 'Sinal removido com sucesso.');
     }
 
@@ -111,11 +118,11 @@ class SinalController extends Controller implements HasMiddleware
     public function restore(int $id)
     {
         $restored = $this->sinalRepository->restore($id);
-        
+
         if ($restored) {
             return redirect()->route('sinais.index')->with('success', 'Sinal restaurado com sucesso.');
         }
-        
+
         return redirect()->route('sinais.index')->with('error', 'Erro ao restaurar o sinal.');
     }
 
@@ -125,11 +132,11 @@ class SinalController extends Controller implements HasMiddleware
     public function forceDelete(int $id)
     {
         $deleted = $this->sinalRepository->forceDelete($id);
-        
+
         if ($deleted) {
             return redirect()->route('sinais.index')->with('success', 'Sinal excluído permanentemente com sucesso.');
         }
-        
+
         return redirect()->route('sinais.index')->with('error', 'Erro ao excluir o sinal permanentemente.');
     }
 
@@ -138,12 +145,14 @@ class SinalController extends Controller implements HasMiddleware
      */
     public function destroyImage(Sinal $sinal, Imagem $imagem)
     {
+        Gate::authorize('edit_sinais');
+
         $deleted = $this->sinalRepository->forceDeleteImage($sinal->id, $imagem->id);
-        
+
         if ($deleted) {
             return redirect()->route('sinais.edit', $sinal)->with('success', 'Imagem removida com sucesso.');
         }
-        
+
         return redirect()->route('sinais.edit', $sinal)->with('error', 'Erro ao remover a imagem.');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreRoleRequest extends FormRequest
@@ -17,15 +18,15 @@ class StoreRoleRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
             'name' => 'required|string|unique:roles,name|min:3|max:50',
-            'guard_name' => 'required|string',
+            'guard_name' => 'required|in:web',
             'permissions' => 'required|array',
-            'permissions.*' => 'exists:permissions,name',
+            'permissions.*' => 'required|string|distinct|exists:permissions,name',
         ];
     }
 

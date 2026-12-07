@@ -113,7 +113,7 @@
                         <video controls playsinline autoplay loop preload="metadata"
                             class="mx-auto aspect-video max-h-[36rem] w-full rounded-xl bg-black object-contain"
                             aria-label="Vídeo demonstrando o sinal {{ $sinal->palavra_portugues }}">
-                            <source src="{{ Storage::url($sinal->video->url_video) }}" type="video/mp4">
+                            <source src="{{ route('sinais.video', $sinal) }}" >
                             Seu navegador não oferece suporte à reprodução de vídeo.
                         </video>
                     @else
@@ -216,10 +216,10 @@
                     <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                         @foreach ($sinal->imagens as $indice => $imagem)
                             <button type="button" @click="abrir($event)"
-                                data-src="{{ Storage::url($imagem->url_imagem) }}"
+                                data-src="{{ route('sinais.image', [$sinal, $imagem]) }}"
                                 data-alt="Imagem de apoio {{ $indice + 1 }} do sinal {{ $sinal->palavra_portugues }}"
                                 class="group overflow-hidden rounded-xl border border-slate-200 bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
-                                <img src="{{ Storage::url($imagem->url_imagem) }}"
+                                <img src="{{ route('sinais.image', [$sinal, $imagem]) }}"
                                     alt="Imagem de apoio {{ $indice + 1 }} do sinal {{ $sinal->palavra_portugues }}"
                                     loading="lazy"
                                     class="aspect-square w-full object-cover transition duration-200 group-hover:scale-105">

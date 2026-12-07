@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreRoleRequest;
 use App\Http\Requests\UpdateRoleRequest;
-use App\Models\Permission;
 use App\Models\Role;
 use App\Repositories\Eloquent\RoleRepository;
+use App\Support\AdministrativeAccess;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -18,14 +18,14 @@ class RoleController extends Controller implements HasMiddleware
      */
     protected $roleRepository;
 
-   /**
+    /**
      * Create a new controller instance.
      */
     public function __construct(RoleRepository $roleRepository)
     {
         $this->roleRepository = $roleRepository;
     }
-    
+
     /**
      * Middleware assignment.
      */
@@ -45,6 +45,7 @@ class RoleController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $roles = $this->roleRepository->all($request, 15);
+
         return view('roles.index', compact('roles'));
     }
 
@@ -61,7 +62,8 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function create()
     {
-        $permissions = Permission::all();
+        $permissions = AdministrativeAccess::permissions(request()->user());
+
         return view('roles.create', compact('permissions'));
     }
 
@@ -70,7 +72,9 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function store(StoreRoleRequest $request)
     {
+        AdministrativeAccess::authorizeRoleData($request->user(), $request->validated());
         $role = $this->roleRepository->create($request->validated());
+
         return redirect()->route('roles.show', $role)->with('success', 'Função criada com sucesso!');
     }
 
@@ -79,11 +83,14 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function edit(Role $role)
     {
+        AdministrativeAccess::authorizeRole(request()->user(), $role);
+
         if ($role->id === 1) {
             return redirect()->route('roles.index')->with('error', 'A função super-administrador não pode ser editada.');
         }
 
-        $permissions = Permission::all();
+        $permissions = AdministrativeAccess::permissions(request()->user());
+
         return view('roles.edit', compact('role', 'permissions'));
     }
 
@@ -92,7 +99,15 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function update(UpdateRoleRequest $request, Role $role)
     {
+        AdministrativeAccess::authorizeRole($request->user(), $role);
+        AdministrativeAccess::authorizeRoleData($request->user(), $request->validated());
+
+        if ($role->id === 1) {
+            return redirect()->route('roles.index')->with('error', 'A função super-administrador não pode ser editada.');
+        }
+
         $this->roleRepository->update($role->id, $request->validated());
+
         return redirect()->route('roles.show', $role)->with('success', 'Função atualizada com sucesso!');
     }
 
@@ -101,14 +116,16 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function destroy(Role $role)
     {
+        AdministrativeAccess::authorizeRole(request()->user(), $role);
         if ($role->id === 1) {
             return redirect()->route('roles.index')->with('error', 'A função super-administrador não pode ser excluída.');
         }
         $deleted = $this->roleRepository->delete($role->id);
 
-        if (!$deleted) {
+        if (! $deleted) {
             return redirect()->route('roles.index')->with('error', 'Não é possível excluir a função porque ela está associada a um ou mais usuários.');
         }
+
         return redirect()->route('roles.index')->with('success', 'Função excluída com sucesso!');
     }
 }

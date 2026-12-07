@@ -234,7 +234,7 @@
 
                             <!-- Video -->
                             <div class="bg-white border border-gray-200 rounded-lg p-6">
-                                <x-file-input name="video" label="Vídeo do Sinal" accept="video/mp4" :maxSize="51200"
+                                <x-file-input name="video" label="Vídeo do Sinal" accept=".mp4,.avi,.mov,.wmv" :maxSize="51200"
                                     :showPreview="true" previewType="video"
                                     description="Arraste e solte o vídeo ou clique para selecionar" required />
                                 @error('video')
@@ -244,10 +244,13 @@
 
                             <!-- Imagens -->
                             <div class="bg-white border border-gray-200 rounded-lg p-6">
-                                <x-file-input name="imagens[]" label="Imagens do Sinal" accept="image/jpg,image/jpeg,image/png,image/gif,image/webp,image/svg+xml"
-                                    :maxSize="10240" :showPreview="true" previewType="image" multiple
-                                    description="Arraste e solte as imagens ou clique para selecionar" />
+                                <x-file-input name="imagens[]" label="Imagens do Sinal" accept="image/jpg,image/jpeg,image/png,image/gif,image/webp"
+                                    :maxSize="5120" :maxFiles="19" :showPreview="true" previewType="image" multiple
+                                    description="Até 19 imagens por envio, com no máximo 5 MB cada." />
                                 @error('imagens')
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                                @error('imagens.*')
                                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                                 @enderror
                             </div>

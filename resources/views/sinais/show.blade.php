@@ -210,7 +210,7 @@
                                     @if ($sinal->video && $sinal->video->url_video)
                                         <div class="mb-4 flex justify-center">
                                             <video controls class="w-full max-w-2xl rounded-lg border" preload="metadata">
-                                                <source src="{{ Storage::url($sinal->video->url_video) }}" type="video/mp4">
+                                                <source src="{{ route('sinais.video', $sinal) }}" >
                                                 Seu navegador não suporta vídeo.
                                             </video>
     
@@ -227,7 +227,7 @@
                                         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                                             @foreach ($sinal->imagens as $imagem)
                                                 <div class="border rounded-lg overflow-hidden">
-                                                    <img src="{{ Storage::url($imagem->url_imagem) }}" alt="Imagem do Sinal"
+                                                    <img src="{{ route('sinais.image', [$sinal, $imagem]) }}" alt="Imagem do Sinal"
                                                         class="w-full h-32 object-cover">
                                                 </div>
                                             @endforeach

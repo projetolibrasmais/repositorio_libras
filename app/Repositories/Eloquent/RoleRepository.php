@@ -4,7 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\Role;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use App\Repositories\Eloquent\BaseRepository;
+use Illuminate\Support\Facades\DB;
 
 class RoleRepository extends BaseRepository
 {
@@ -39,11 +39,14 @@ class RoleRepository extends BaseRepository
      */
     public function create(array $data): Role
     {
-        $role = parent::create($data);
-        if (isset($data['permissions'])) {
-            $role->syncPermissions($data['permissions']);
-        }
-        return $role;
+        return DB::transaction(function () use ($data) {
+            $role = parent::create($data);
+            if (isset($data['permissions'])) {
+                $role->syncPermissions($data['permissions']);
+            }
+
+            return $role;
+        });
     }
 
     /**
@@ -51,13 +54,16 @@ class RoleRepository extends BaseRepository
      */
     public function update(int $id, array $data): ?Role
     {
-        if (isset($data['permissions'])) {
-            $role = $this->find($id);
-            if ($role) {
-                $role->syncPermissions($data['permissions']);
+        return DB::transaction(function () use ($id, $data) {
+            if (isset($data['permissions'])) {
+                $role = $this->find($id);
+                if ($role) {
+                    $role->syncPermissions($data['permissions']);
+                }
             }
-        }
-        return parent::update($id, $data);
+
+            return parent::update($id, $data);
+        });
     }
 
     /**
@@ -74,7 +80,7 @@ class RoleRepository extends BaseRepository
         if ($role->users()->count() > 0) {
             return false;
         }
-        
+
         return parent::delete($id);
     }
 
@@ -89,7 +95,7 @@ class RoleRepository extends BaseRepository
     /**
      * Force delete a record.
      */
-     public function forceDelete(int $id): bool
+    public function forceDelete(int $id): bool
     {
         return parent::forceDelete($id);
     }

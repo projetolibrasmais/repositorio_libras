@@ -4,7 +4,8 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use App\Repositories\Eloquent\BaseRepository;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class UserRepository extends BaseRepository
 {
@@ -31,7 +32,7 @@ class UserRepository extends BaseRepository
             }
 
             if ($request->filled('role')) {
-                $query->whereHas('roles', function($q) use ($request) {
+                $query->whereHas('roles', function ($q) use ($request) {
                     $q->where('name', $request->role);
                 });
             }
@@ -59,14 +60,17 @@ class UserRepository extends BaseRepository
      */
     public function create(array $data): User
     {
-        // Create user without password (will be set via email invitation)
-        $data['password'] = bcrypt(uniqid('temp_', true));
-        
-        $user = parent::create($data);
-        foreach ($data['roles'] ?? [] as $role) {
-            $user->assignRole($role);
-        }
-        return $user;
+        return DB::transaction(function () use ($data) {
+            // Create user without password (will be set via email invitation)
+            $data['password'] = bcrypt(Str::random(64));
+
+            $user = parent::create($data);
+            foreach ($data['roles'] ?? [] as $role) {
+                $user->assignRole($role);
+            }
+
+            return $user;
+        });
     }
 
     /**
@@ -74,11 +78,14 @@ class UserRepository extends BaseRepository
      */
     public function update(int $id, array $data): ?User
     {
-        $user = parent::update($id, $data);
-        if ($user && isset($data['roles'])) {
-            $user->syncRoles($data['roles']);
-        }
-        return $user;
+        return DB::transaction(function () use ($id, $data) {
+            $user = parent::update($id, $data);
+            if ($user && isset($data['roles'])) {
+                $user->syncRoles($data['roles']);
+            }
+
+            return $user;
+        });
     }
 
     /**
@@ -87,21 +94,5 @@ class UserRepository extends BaseRepository
     public function delete(int $id): bool
     {
         return parent::delete($id);
-    }
-
-    /**
-     * Restore a record.
-     */
-    public function restore(int $id): bool
-    {
-        return parent::restore($id);
-    }
-
-    /**
-     * Force delete a record.
-     */
-     public function forceDelete(int $id): bool
-    {
-        return parent::forceDelete($id);
     }
 }

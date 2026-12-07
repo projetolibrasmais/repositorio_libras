@@ -19,6 +19,14 @@
                                 Voltar
                             </a>
                             @can('edit_users')
+                                @if ($user->id !== 1)
+                                    <form method="POST" action="{{ route('users.invitation', $user) }}">
+                                        @csrf
+                                        <button type="submit" class="px-4 py-2 rounded-lg bg-gray-200 text-gray-700 text-sm font-medium">
+                                            Reenviar convite
+                                        </button>
+                                    </form>
+                                @endif
                                 <a href="{{ route('users.edit', $user) }}"
                                     class="inline-flex items-center px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-logo-sky transition-colors">
                                     <i class="ph ph-pencil mr-2"></i>

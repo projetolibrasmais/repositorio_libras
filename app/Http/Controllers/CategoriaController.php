@@ -12,10 +12,10 @@ use Illuminate\Routing\Controllers\Middleware;
 
 class CategoriaController extends Controller implements HasMiddleware
 {
-
     protected $categoriaRepository;
 
-    public function __construct(CategoriaRepository $categoriaRepository){
+    public function __construct(CategoriaRepository $categoriaRepository)
+    {
         $this->categoriaRepository = $categoriaRepository;
     }
 
@@ -40,6 +40,7 @@ class CategoriaController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $categorias = $this->categoriaRepository->all($request, 15);
+
         return view('categorias.index', compact('categorias'));
     }
 
@@ -57,6 +58,7 @@ class CategoriaController extends Controller implements HasMiddleware
     public function store(StoreCategoriaRequest $request)
     {
         $categoria = $this->categoriaRepository->create($request->validated());
+
         return redirect()->route('categorias.index')->with('success', 'Categoria criada com sucesso.');
     }
 
@@ -82,6 +84,7 @@ class CategoriaController extends Controller implements HasMiddleware
     public function update(UpdateCategoriaRequest $request, Categoria $categoria)
     {
         $categoria = $this->categoriaRepository->update($categoria->id, $request->validated());
+
         return redirect()->route('categorias.show', $categoria)->with('success', 'Categoria atualizada com sucesso.');
     }
 
@@ -92,19 +95,20 @@ class CategoriaController extends Controller implements HasMiddleware
     {
         $deleted = $this->categoriaRepository->delete($categoria->id);
 
-        if (!$deleted) {
+        if (! $deleted) {
             return redirect()->route('categorias.index')->with('error', 'Não é possível remover a categoria porque ela está associada a um ou mais sinais.');
         }
-        
+
         return redirect()->route('categorias.index')->with('success', 'Categoria removida com sucesso.');
     }
-    
+
     /**
      * Restore the specified resource from storage.
      */
     public function restore($id)
     {
         $this->categoriaRepository->restore($id);
+
         return redirect()->route('categorias.index')->with('success', 'Categoria restaurada com sucesso.');
     }
 
@@ -113,7 +117,10 @@ class CategoriaController extends Controller implements HasMiddleware
      */
     public function forceDelete($id)
     {
-        $this->categoriaRepository->forceDelete($id);
+        if (! $this->categoriaRepository->forceDelete($id)) {
+            return redirect()->route('categorias.index')->with('error', 'A categoria está vinculada a sinais, inclusive na lixeira. Remova os vínculos antes de excluí-la.');
+        }
+
         return redirect()->route('categorias.index')->with('success', 'Categoria excluída permanentemente com sucesso.');
     }
 }

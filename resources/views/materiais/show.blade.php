@@ -10,7 +10,7 @@
             <div class="p-6">
                 <!-- Page Header -->
                 <x-page-header title="Visualizar Material"
-                    description="Detalhes completos do material {{ $material->titulo }}">
+                    description="Detalhes completos do material {{ $material->titulo }}. Este material está disponível na página pública Sobre.">
                     <x-slot name="action">
                         <div class="flex gap-2">
                             <a href="{{ route('materiais.index') }}"

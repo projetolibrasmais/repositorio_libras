@@ -3,6 +3,7 @@
     'id' => null,
     'accept' => '*',
     'maxSize' => null,
+    'maxFiles' => null,
     'label' => 'Arquivo',
     'required' => false,
     'description' => null,
@@ -37,6 +38,13 @@
         
         if (this.isMultiple) {
             // Handle multiple files - accumulate them
+            @if($maxFiles)
+                if (this.files.length + fileList.length > {{ $maxFiles }}) {
+                    this.error = 'Selecione no máximo {{ $maxFiles }} arquivos por envio.';
+                    this.$refs.fileInput.files = this.dataTransfer.files;
+                    return;
+                }
+            @endif
             for (let i = 0; i < fileList.length; i++) {
                 const file = fileList[i];
                 const validation = this.validateFile(file);
@@ -62,6 +70,7 @@
                     this.files.push(fileData);
                 } else {
                     this.error = validation.error;
+                    this.$refs.fileInput.files = this.dataTransfer.files;
                     return;
                 }
             }

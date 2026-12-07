@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Old signal media must never bypass publication and permission checks.
+    RewriteRule ^storage/(videos|imagens)(/|$) - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

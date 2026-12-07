@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Permission;
 use App\Models\Role;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class RoleSeeder extends Seeder
@@ -38,7 +37,7 @@ class RoleSeeder extends Seeder
             'view_categorias', 'create_categorias', 'edit_categorias', 'delete_categorias', 'restore_categorias', 'force_delete_categorias',
             'view_materiais', 'create_materiais', 'edit_materiais', 'delete_materiais', 'restore_materiais', 'force_delete_materiais',
             'view_logs',
-            'view_users', 'create_users', 'edit_users', 'delete_users', 'restore_users', 'force_delete_users',
+            'view_users', 'create_users', 'edit_users', 'delete_users',
             'view_sinais', 'create_sinais', 'edit_sinais', 'delete_sinais', 'restore_sinais', 'force_delete_sinais',
             'view_contatos', 'edit_contatos',
         ])->get());

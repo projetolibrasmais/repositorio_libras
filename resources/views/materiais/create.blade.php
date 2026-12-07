@@ -9,7 +9,7 @@
         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
             <div class="p-6">
                 <!-- Page Header -->
-                <x-page-header title="Novo Material" description="Adicione um novo material ao sistema">
+                <x-page-header title="Novo Material" description="Adicione um novo material ao sistema. Após o cadastro, ele ficará disponível na página pública Sobre.">
                     <x-slot name="action">
                         <a href="{{ route('materiais.index') }}"
                             class="inline-flex items-center px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors">

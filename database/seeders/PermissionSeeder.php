@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Permission;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class PermissionSeeder extends Seeder
@@ -48,8 +47,6 @@ class PermissionSeeder extends Seeder
             ['name' => 'create_users', 'description' => 'Criar usuários', 'guard_name' => 'web'],
             ['name' => 'edit_users', 'description' => 'Editar usuários', 'guard_name' => 'web'],
             ['name' => 'delete_users', 'description' => 'Excluir usuários', 'guard_name' => 'web'],
-            ['name' => 'restore_users', 'description' => 'Restaurar usuários', 'guard_name' => 'web'],
-            ['name' => 'force_delete_users', 'description' => 'Excluir permanentemente usuários', 'guard_name' => 'web'],
 
             // Sinais
             ['name' => 'view_sinais', 'description' => 'Visualizar sinais', 'guard_name' => 'web'],

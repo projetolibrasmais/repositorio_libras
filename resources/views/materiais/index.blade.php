@@ -9,7 +9,7 @@
         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
             <div class="p-6">
                 <!-- Page Header -->
-                <x-page-header title="Materiais" description="Gerencie todos os materiais do sistema">
+                <x-page-header title="Materiais" description="Gerencie todos os materiais do sistema. Os materiais cadastrados ficam disponíveis na página pública Sobre.">
                     <x-slot name="action">
                         @can('create_materiais')
                             <a href="{{ route('materiais.create') }}"

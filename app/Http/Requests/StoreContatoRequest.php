@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreContatoRequest extends FormRequest
@@ -17,7 +18,7 @@ class StoreContatoRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -25,7 +26,7 @@ class StoreContatoRequest extends FormRequest
             'nome' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'assunto' => 'required|string|max:255',
-            'mensagem' => 'required|string',
+            'mensagem' => 'required|string|max:10000',
         ];
     }
 
