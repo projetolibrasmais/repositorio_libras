@@ -97,12 +97,12 @@
                             @if($sinal->video)
                                 <div class="aspect-video bg-gray-900 relative overflow-hidden">
                                     <video class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" preload="metadata" muted>
-                                        <source src="{{ Storage::url($sinal->video->url_video) }}" type="video/mp4">
+                                        <source src="{{ route('sinais.video', $sinal) }}" >
                                     </video>
                                 </div>
                             @elseif($sinal->imagens->first())
                                 <div class="aspect-video bg-gray-100 relative overflow-hidden">
-                                    <img src="{{ Storage::url($sinal->imagens->first()->url_imagem) }}" 
+                                    <img src="{{ route('sinais.image', [$sinal, $sinal->imagens->first()]) }}"
                                          alt="{{ $sinal->palavra_portugues }}"
                                          class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                                 </div>

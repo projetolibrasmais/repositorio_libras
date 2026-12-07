@@ -301,7 +301,7 @@
                                 <div class="mt-4">
                                     <x-input-label for="mensagem" :value="__('Mensagem')" />
                                     <textarea id="mensagem" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-brand-500 focus:ring focus:ring-brand-500 focus:ring-opacity-50 sm:text-sm"
-                                        name="mensagem" rows="4" required>{{ old('mensagem') }}</textarea>
+                                        name="mensagem" rows="4" maxlength="10000" required>{{ old('mensagem') }}</textarea>
                                     <x-input-error :messages="$errors->get('mensagem')" class="mt-2" />
                                 </div>
                                 <div class="mt-4">

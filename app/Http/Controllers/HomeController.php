@@ -26,6 +26,7 @@ class HomeController extends Controller
      * @var CategoriaRepository
      */
     protected $sinalRepository;
+
     protected $categoriaRepository;
 
     /**
@@ -51,6 +52,7 @@ class HomeController extends Controller
     public function about()
     {
         $materiais = Material::all();
+
         return view('public.sobre', compact('materiais'));
     }
 
@@ -60,7 +62,7 @@ class HomeController extends Controller
     public function sinais(Request $request)
     {
         $search = trim((string) $request->input('query'));
-        $query = Sinal::whereIn('status', ['catalogado', 'publicado'])
+        $query = Sinal::where('status', 'publicado')
             ->with('video', 'imagens', 'categorias');
 
         if (mb_strlen($search) >= 2) {
@@ -71,7 +73,7 @@ class HomeController extends Controller
             $value = $request->input($field);
 
             if (is_string($value) && trim($value) !== '') {
-                $query->where($field, 'LIKE', '%' . trim($value) . '%');
+                $query->where($field, 'LIKE', '%'.trim($value).'%');
             }
         }
 
@@ -99,7 +101,7 @@ class HomeController extends Controller
 
         $categorias = mb_strlen($search) >= 2
             ? Categoria::search($search, ['nome'])
-                ->withCount(['sinais' => fn ($signalQuery) => $signalQuery->whereIn('status', ['catalogado', 'publicado'])])
+                ->withCount(['sinais' => fn ($signalQuery) => $signalQuery->where('status', 'publicado')])
                 ->orderBy('nome')
                 ->paginate(6, ['*'], 'categorias_page')
                 ->withQueryString()
@@ -113,7 +115,11 @@ class HomeController extends Controller
      */
     public function sinalDetail($slug)
     {
-        $sinal = $this->sinalRepository->findBySlug($slug);
+        $sinal = Sinal::where('status', 'publicado')
+            ->where('slug', $slug)
+            ->with('video', 'imagens', 'categorias')
+            ->firstOrFail();
+
         return view('public.sinal-detail', compact('sinal'));
     }
 
@@ -122,18 +128,18 @@ class HomeController extends Controller
      */
     public function catalog(Request $request)
     {
-        $query = Sinal::whereIn('status', ['catalogado', 'publicado'])
+        $query = Sinal::where('status', 'publicado')
             ->with('video', 'categorias');
 
         // Filter by letter if provided
         if ($request->filled('letra')) {
             $letra = strtoupper($request->letra);
-            $query->where('palavra_portugues', 'LIKE', $letra . '%');
+            $query->where('palavra_portugues', 'LIKE', $letra.'%');
         }
 
         // Search filter
         if ($request->filled('query')) {
-            $searchQuery = $request->query;
+            $searchQuery = (string) $request->input('query');
             $query->search($searchQuery, [
                 'palavra_portugues',
                 'slug',
@@ -161,7 +167,7 @@ class HomeController extends Controller
     public function categorias()
     {
         $categorias = Categoria::withCount([
-            'sinais' => fn ($query) => $query->whereIn('status', ['catalogado', 'publicado']),
+            'sinais' => fn ($query) => $query->where('status', 'publicado'),
         ])->orderBy('nome')->get();
 
         return view('public.categorias', compact('categorias'));

@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\UniqueSlug;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreSinalRequest extends FormRequest
 {
@@ -17,12 +20,12 @@ class StoreSinalRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'palavra_portugues' => 'required|string|max:255|unique:sinais,palavra_portugues',
+            'palavra_portugues' => ['required', 'string', 'max:255', 'unique:sinais,palavra_portugues', new UniqueSlug('sinais')],
             'definicao' => 'required|string',
             'config_mao' => 'required|string',
             'ponto_articulacao' => 'required|string',
@@ -32,10 +35,10 @@ class StoreSinalRequest extends FormRequest
             'contexto_utilizacao' => 'required|string',
             'status' => 'required|in:catalogado,em_validacao,publicado',
             'video' => 'required|file|mimes:mp4,avi,mov,wmv|max:51200', // Max 50MB
-            'imagens' => 'array',
-            'imagens.*' => 'file|mimes:jpg,jpeg,png,gif,webp,svg|max:5120', // Max 5MB each
-            'categorias' => 'required|array',
-            'categorias.*' => 'exists:categorias,id',
+            'imagens' => 'array|max:19',
+            'imagens.*' => 'file|mimes:jpg,jpeg,png,gif,webp|max:5120', // Max 5MB each
+            'categorias' => 'required|array|min:1',
+            'categorias.*' => ['required', 'integer', 'distinct', Rule::exists('categorias', 'id')->whereNull('deleted_at')],
         ];
     }
 
@@ -48,6 +51,9 @@ class StoreSinalRequest extends FormRequest
             'unique' => 'A palavra em português já foi registrada.',
             'required' => 'O campo :attribute é obrigatório.',
             'string' => 'O campo :attribute deve ser uma string.',
+            'video.max' => 'O vídeo deve ter no máximo 50 MB.',
+            'imagens.max' => 'Envie no máximo 19 imagens por vez.',
+            'imagens.*.max' => 'Cada imagem deve ter no máximo 5 MB.',
             'max' => 'O campo :attribute não pode exceder :max caracteres.',
             'in' => 'O campo :attribute deve ser um dos seguintes valores: :values.',
             'file' => 'O campo :attribute deve ser um arquivo válido.',

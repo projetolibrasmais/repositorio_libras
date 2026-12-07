@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\UniqueSlug;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCategoriaRequest extends FormRequest
@@ -17,12 +19,12 @@ class StoreCategoriaRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'nome' => 'required|string|max:50|min:3|unique:categorias,nome',
+            'nome' => ['required', 'string', 'max:50', 'min:3', 'unique:categorias,nome', new UniqueSlug('categorias')],
         ];
     }
 

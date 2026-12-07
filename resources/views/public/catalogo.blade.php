@@ -32,7 +32,7 @@
                             @if ($sinal->video)
                                 <div class="aspect-video bg-gray-200 relative">
                                     <video class="w-full h-full object-cover" preload="metadata">
-                                        <source src="{{ Storage::url($sinal->video->url_video) }}" type="video/mp4">
+                                        <source src="{{ route('sinais.video', $sinal) }}" >
                                     </video>
                                     <!-- Play Button Overlay -->
                                     <div

@@ -4,8 +4,11 @@ namespace App\Repositories\Eloquent;
 
 use App\Helpers\StorageHelper;
 use App\Models\Sinal;
-use App\Models\Video;
+use App\Rules\UniqueSlug;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class SinalRepository extends BaseRepository
@@ -64,274 +67,119 @@ class SinalRepository extends BaseRepository
         return $this->model->where('slug', $slug)->first();
     }
 
-    /**
-     * Create a new record.
-     */
     public function create(array $data): Sinal
     {
-        $data['slug'] = Str::slug($data['palavra_portugues']);
-
-        $categorias = $data['categorias'] ?? [];
-        unset($data['categorias']);
-        
-        $videoFile = $data['video'] ?? null;
-        unset($data['video']);
-
-        $imagens = $data['imagens'] ?? [];
-        unset($data['imagens']);
-
-
-        $sinal = parent::create($data);
-
-        if ($videoFile) {
-            $videoPath = StorageHelper::uploadVideo(
-                $videoFile,
-                $data['palavra_portugues'],
-                'sinais'
-            );
-
-            if ($videoPath) {
-                Video::create([
-                    'url_video' => $videoPath,
-                    'sinal_id' => $sinal->id,
-                ]);
-            }
-        }
-
-        if ($imagens) {
-            foreach ($imagens as $imagem) {
-                $imagemPath = StorageHelper::uploadImage(
-                    $imagem,
-                    $data['palavra_portugues'],
-                    'sinais'
-                );
-
-                if ($imagemPath) {
-                    $sinal->imagens()->create([
-                        'url_imagem' => $imagemPath,
-                    ]);
-                }
-            }
-        }
-
-        if (!empty($categorias)) {
-            $sinal->categorias()->attach($categorias);
-        }
-
-        return $sinal;
+        return $this->saveSignal(null, $data);
     }
 
-    /**
-     * Update a record by its ID.
-     */
     public function update(int $id, array $data): ?Sinal
     {
-        $data['slug'] = Str::slug($data['palavra_portugues']);
-
-        $sinal = $this->find($id);
-        if (!$sinal) {
-            return null;
-        }
-
-        if (isset($data['video']) && $data['video']) {
-            $oldVideo = $sinal->video;
-            $oldPath = $oldVideo ? $oldVideo->url_video : null;
-
-            $videoPath = StorageHelper::replaceVideo(
-                $oldPath,
-                $data['video'],
-                $data['palavra_portugues'],
-                'sinais'
-            );
-
-            if ($videoPath) {
-                if ($oldVideo) {
-                    $oldVideo->update(['url_video' => $videoPath]);
-                } else {
-                    Video::create([
-                        'url_video' => $videoPath,
-                        'sinal_id' => $sinal->id,
-                    ]);
-                }
-            }
-
-            unset($data['video']);
-        }
-
-        $imagens = $data['imagens'] ?? null;
-        unset($data['imagens']);
-
-        if ($imagens) {
-            foreach ($imagens as $imagem) {
-                $imagemPath = StorageHelper::uploadImage(
-                    $imagem,
-                    $data['palavra_portugues'],
-                    'sinais'
-                );
-
-                if ($imagemPath) {
-                    $sinal->imagens()->create([
-                        'url_imagem' => $imagemPath,
-                    ]);
-                }
-            }
-        }
-
-        $categorias = $data['categorias'] ?? null;
-        unset($data['categorias']);
-
-        $updated = parent::update($id, $data);
-
-        if ($updated && $categorias !== null) {
-            $updated->categorias()->sync($categorias);
-        }
-
-        return $updated;
+        return $this->saveSignal($id, $data);
     }
 
-    /**
-     * Delete a record by its ID.
-     */
+    private function saveSignal(?int $id, array $data): Sinal
+    {
+        Validator::make($data, ['palavra_portugues' => ['required', 'string', new UniqueSlug('sinais', $id)]])->validate();
+        $newFiles = [];
+        $oldVideoPath = null;
+        try {
+            $sinal = DB::transaction(function () use ($id, $data, &$newFiles, &$oldVideoPath) {
+                $sinal = $id === null ? new Sinal : Sinal::lockForUpdate()->findOrFail($id);
+                $attributes = collect($data)->except(['video', 'imagens', 'categorias'])->all();
+                $attributes['slug'] = Str::slug($data['palavra_portugues']);
+                $sinal->fill($attributes)->save();
+
+                if (! empty($data['video'])) {
+                    $videoPath = StorageHelper::uploadVideo($data['video']);
+                    $newFiles[] = $videoPath;
+                    $oldVideoPath = $sinal->video?->url_video;
+                    $sinal->video()->updateOrCreate(['sinal_id' => $sinal->id], ['url_video' => $videoPath]);
+                }
+                foreach ($data['imagens'] ?? [] as $image) {
+                    $path = StorageHelper::uploadImage($image);
+                    $newFiles[] = $path;
+                    $sinal->imagens()->create(['url_imagem' => $path]);
+                }
+                if (array_key_exists('categorias', $data)) {
+                    $sinal->categorias()->sync($data['categorias']);
+                }
+
+                return $sinal;
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('sinais')->delete($newFiles);
+            throw $exception;
+        }
+
+        if ($oldVideoPath) {
+            StorageHelper::deleteVideo($oldVideoPath);
+        }
+
+        return $sinal->refresh();
+    }
+
     public function delete(int $id): bool
     {
-        $sinal = $this->find($id);
-        
-        if (!$sinal) {
-            return false;
-        }
-
-        // Soft delete video
-        if ($sinal->video) {
-            $sinal->video->delete();
-        }
-
-        // Soft delete images
-        if ($sinal->imagens) {
-            foreach ($sinal->imagens as $imagem) {
-                $imagem->delete();
+        return DB::transaction(function () use ($id) {
+            $sinal = Sinal::findOrFail($id);
+            $sinal->video?->delete();
+            foreach ($sinal->imagens as $image) {
+                $image->delete();
             }
-        }
 
-        return $sinal->delete();
+            return $sinal->delete();
+        });
     }
 
-    /**
-     * Restore a record.
-     */
     public function restore(int $id): bool
     {
-        $sinal = $this->model->withTrashed()->find($id);
-        
-        if (!$sinal || !$sinal->trashed()) {
-            return false;
-        }
+        return DB::transaction(function () use ($id) {
+            $sinal = Sinal::onlyTrashed()->findOrFail($id);
+            $sinal->restore();
+            $sinal->video()->withTrashed()->restore();
+            $sinal->imagens()->withTrashed()->restore();
 
-        $restored = $sinal->restore();
-        
-        if ($restored) {
-            // Restore video
-            $video = Video::withTrashed()->where('sinal_id', $sinal->id)->first();
-            if ($video && $video->trashed()) {
-                $video->restore();
-            }
-
-            // Restore images
-            $imagens = $sinal->imagens()->withTrashed()->get();
-            foreach ($imagens as $imagem) {
-                if ($imagem->trashed()) {
-                    $imagem->restore();
-                }
-            }
-        }
-
-        return $restored;
+            return true;
+        });
     }
 
-    /**
-     * Force delete a record.
-     */
     public function forceDelete(int $id): bool
     {
-        $sinal = $this->model->withTrashed()->find($id);
-        
-        if (!$sinal) {
-            return false;
-        }
-
-        // Detach categories
-        $sinal->categorias()->detach();
-
-        // Delete video and file
-        $video = Video::withTrashed()->where('sinal_id', $sinal->id)->first();
-        if ($video) {
-            if ($video->url_video) {
-                StorageHelper::deleteVideo($video->url_video);
+        $paths = DB::transaction(function () use ($id) {
+            $sinal = Sinal::withTrashed()->findOrFail($id);
+            $video = $sinal->video()->withTrashed()->first();
+            $images = $sinal->imagens()->withTrashed()->get();
+            $paths = ['video' => $video?->url_video, 'images' => $images->pluck('url_imagem')->all()];
+            $sinal->categorias()->detach();
+            $video?->forceDelete();
+            foreach ($images as $image) {
+                $image->forceDelete();
             }
-            
-            $video->forceDelete();
+            $sinal->forceDelete();
+
+            return $paths;
+        });
+        if ($paths['video']) {
+            StorageHelper::deleteVideo($paths['video']);
+        }
+        foreach ($paths['images'] as $path) {
+            StorageHelper::deleteImage($path);
         }
 
-        // Delete images and files
-        $imagens = $sinal->imagens()->withTrashed()->get();
-        foreach ($imagens as $imagem) {
-            if ($imagem->url_imagem) {
-                StorageHelper::deleteImage($imagem->url_imagem);
-            }
-            $imagem->forceDelete();
-        }
-
-        return $sinal->forceDelete();
+        return true;
     }
 
-    /**
-     * Delete a specific image from a sinal.
-     *
-     * @param int $sinalId
-     * @param int $imagemId
-     * @return bool
-     */
-    public function deleteImage(int $sinalId, int $imagemId): bool
-    {
-        $sinal = $this->find($sinalId);
-        
-        if (!$sinal) {
-            return false;
-        }
-
-        $imagem = $sinal->imagens()->find($imagemId);
-        
-        if (!$imagem) {
-            return false;
-        }
-
-        return $imagem->delete();
-    }
-
-    /**
-     * Force delete a specific image from a sinal.
-     *
-     * @param int $sinalId
-     * @param int $imagemId
-     * @return bool
-     */
     public function forceDeleteImage(int $sinalId, int $imagemId): bool
     {
-        $sinal = $this->find($sinalId);
-        
-        if (!$sinal) {
-            return false;
-        }
+        $path = DB::transaction(function () use ($sinalId, $imagemId) {
+            $image = Sinal::findOrFail($sinalId)->imagens()->findOrFail($imagemId);
+            $path = $image->url_imagem;
+            $image->forceDelete();
 
-        $imagem = $sinal->imagens()->withTrashed()->find($imagemId);
-        
-        if (!$imagem) {
-            return false;
-        }
+            return $path;
+        });
+        StorageHelper::deleteImage($path);
 
-        if ($imagem->url_imagem) {
-            StorageHelper::deleteImage($imagem->url_imagem);
-        }
-
-        return $imagem->forceDelete();
+        return true;
     }
 }

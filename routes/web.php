@@ -1,16 +1,17 @@
 <?php
 
-use App\Http\Controllers\GlobalSearchController;
-use App\Http\Controllers\LogController;
 use App\Http\Controllers\ApplicationLogController;
+use App\Http\Controllers\CategoriaController;
+use App\Http\Controllers\ContatoController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GlobalSearchController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LogController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
-use App\Http\Controllers\CategoriaController;
-use App\Http\Controllers\ContatoController;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\HomeController;
+use App\Http\Controllers\SignalMediaController;
 use App\Http\Controllers\SinalController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,7 @@ Route::get('/locale/{locale}', function ($locale) {
     if (in_array($locale, ['pt_BR', 'en', 'es'])) {
         session(['locale' => $locale]);
     }
+
     return redirect()->back();
 })->name('locale.switch');
 
@@ -29,6 +31,8 @@ Route::get('/sobre', [HomeController::class, 'about'])->name('public.about');
 
 Route::get('/sinais', [HomeController::class, 'sinais'])->name('public.sinais');
 Route::get('/sinal/{slug}', [HomeController::class, 'sinalDetail'])->name('public.sinal.show');
+Route::get('/sinal-media/{sinal}/video', [SignalMediaController::class, 'video'])->name('sinais.video');
+Route::get('/sinal-media/{sinal}/imagens/{imagem}', [SignalMediaController::class, 'image'])->name('sinais.image');
 
 Route::get('/catalogo', [HomeController::class, 'catalog'])->name('public.catalogo');
 
@@ -36,7 +40,7 @@ Route::get('/categorias', [HomeController::class, 'categorias'])->name('public.c
 
 Route::get('/faq', [HomeController::class, 'faq'])->name('public.faq');
 
-Route::post('/contato', [ContatoController::class, 'store'])->name('public.contato');
+Route::post('/contato', [ContatoController::class, 'store'])->name('public.contato')->middleware('throttle:5,1');
 
 // Search Routes
 Route::get('/buscar', [GlobalSearchController::class, 'results'])->name('search.results');
@@ -77,8 +81,7 @@ Route::middleware('auth')->prefix('/admin')->group(function () {
     Route::resource('logs', LogController::class)->only(['index', 'show']);
     Route::resource('application-logs', ApplicationLogController::class)->only(['index', 'show']);
 
-    Route::post('/users/restore/{id}', [UserController::class, 'restore'])->name('users.restore');
-    Route::delete('/users/force-delete/{id}', [UserController::class, 'forceDelete'])->name('users.force-delete');
+    Route::post('/users/{user}/invitation', [UserController::class, 'resendInvitation'])->middleware('throttle:3,1')->name('users.invitation');
     Route::resource('users', UserController::class);
 
     Route::get('/ajuda', function () {
@@ -86,4 +89,4 @@ Route::middleware('auth')->prefix('/admin')->group(function () {
     })->middleware('auth')->name('ajuda.index');
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';

@@ -9,7 +9,7 @@
         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
             <div class="p-6">
                 <!-- Page Header -->
-                <x-page-header title="Editar Material" description="Atualize as informações do material">
+                <x-page-header title="Editar Material" description="Atualize as informações do material. As alterações serão exibidas na página pública Sobre.">
                     <x-slot name="action">
                         <a href="{{ route('materiais.show', $material) }}"
                             class="inline-flex items-center px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors">

@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreMaterialRequest;
 use App\Http\Requests\UpdateMaterialRequest;
-use App\Models\Categoria;
 use App\Models\Material;
 use App\Repositories\Eloquent\MaterialRepository;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class MaterialController extends Controller implements HasMiddleware
 {
@@ -26,7 +28,7 @@ class MaterialController extends Controller implements HasMiddleware
     public static function middleware()
     {
         return [
-            new Middleware('permission:view_materiais', only: ['index', 'show']),
+            new Middleware('permission:view_materiais', only: ['index', 'show', 'download']),
             new Middleware('permission:create_materiais', only: ['create', 'store']),
             new Middleware('permission:edit_materiais', only: ['edit', 'update']),
             new Middleware('permission:delete_materiais', only: ['destroy']),
@@ -41,6 +43,7 @@ class MaterialController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $materiais = $this->materialRepository->all($request, 15);
+
         return view('materiais.index', compact('materiais'));
     }
 
@@ -58,6 +61,7 @@ class MaterialController extends Controller implements HasMiddleware
     public function store(StoreMaterialRequest $request)
     {
         $material = $this->materialRepository->create($request->validated());
+
         return redirect()->route('materiais.show', $material)->with('success', 'Material criado com sucesso.');
     }
 
@@ -83,6 +87,7 @@ class MaterialController extends Controller implements HasMiddleware
     public function update(UpdateMaterialRequest $request, Material $material)
     {
         $material = $this->materialRepository->update($material->id, $request->validated());
+
         return redirect()->route('materiais.show', $material)->with('success', 'Material atualizado com sucesso.');
     }
 
@@ -92,6 +97,7 @@ class MaterialController extends Controller implements HasMiddleware
     public function destroy(Material $material)
     {
         $this->materialRepository->delete($material->id);
+
         return redirect()->route('materiais.index')->with('success', 'Material removido com sucesso.');
     }
 
@@ -101,11 +107,11 @@ class MaterialController extends Controller implements HasMiddleware
     public function restore(int $id)
     {
         $restored = $this->materialRepository->restore($id);
-        
+
         if ($restored) {
             return redirect()->route('materiais.index')->with('success', 'Material restaurado com sucesso.');
         }
-        
+
         return redirect()->route('materiais.index')->with('error', 'Erro ao restaurar o material.');
     }
 
@@ -115,11 +121,11 @@ class MaterialController extends Controller implements HasMiddleware
     public function forceDelete(int $id)
     {
         $deleted = $this->materialRepository->forceDelete($id);
-        
+
         if ($deleted) {
             return redirect()->route('materiais.index')->with('success', 'Material excluído permanentemente com sucesso.');
         }
-        
+
         return redirect()->route('materiais.index')->with('error', 'Erro ao excluir o material permanentemente.');
     }
 
@@ -128,12 +134,12 @@ class MaterialController extends Controller implements HasMiddleware
      */
     public function download(Material $material)
     {
-        $filePath = storage_path('app/public/' . $material->arquivo_path);
+        Gate::authorize('view_materiais');
 
-        if (!file_exists($filePath)) {
+        if (! Storage::disk('public')->exists($material->arquivo_path)) {
             return redirect()->route('materiais.show', $material)->with('error', 'Arquivo não encontrado.');
         }
 
-        return response()->download($filePath, $material->titulo . '.' . $material->tipo);
+        return Storage::disk('public')->download($material->arquivo_path, (Str::slug($material->titulo) ?: 'material').'.'.$material->tipo);
     }
 }

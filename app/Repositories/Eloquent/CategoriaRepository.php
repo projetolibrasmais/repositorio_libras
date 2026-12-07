@@ -3,7 +3,10 @@
 namespace App\Repositories\Eloquent;
 
 use App\Models\Categoria;
+use App\Rules\UniqueSlug;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class CategoriaRepository extends BaseRepository
@@ -24,7 +27,7 @@ class CategoriaRepository extends BaseRepository
     public function all($request = null, $perPage = 15): LengthAwarePaginator
     {
         $query = $this->model->newQuery();
-        
+
         if ($request) {
             $query->withDeletedFilter($request->get('show_deleted'));
 
@@ -55,6 +58,7 @@ class CategoriaRepository extends BaseRepository
      */
     public function create(array $data): Categoria
     {
+        Validator::make($data, ['nome' => [new UniqueSlug('categorias')]])->validate();
         $data['slug'] = Str::slug($data['nome']);
 
         return parent::create($data);
@@ -66,6 +70,7 @@ class CategoriaRepository extends BaseRepository
      */
     public function update(int $id, array $data): ?Categoria
     {
+        Validator::make($data, ['nome' => [new UniqueSlug('categorias', $id)]])->validate();
         $data['slug'] = Str::slug($data['nome']);
 
         return parent::update($id, $data);
@@ -77,8 +82,8 @@ class CategoriaRepository extends BaseRepository
     public function delete(int $id): bool
     {
         $categoria = $this->find($id);
-        
-        if ($categoria->sinais()->count() > 0) {
+
+        if ($categoria->sinais()->withTrashed()->exists()) {
             return false;
         }
 
@@ -98,6 +103,13 @@ class CategoriaRepository extends BaseRepository
      */
     public function forceDelete(int $id): bool
     {
-        return parent::forceDelete($id);
+        return DB::transaction(function () use ($id) {
+            $categoria = Categoria::onlyTrashed()->lockForUpdate()->findOrFail($id);
+            if ($categoria->sinais()->withTrashed()->exists()) {
+                return false;
+            }
+
+            return $categoria->forceDelete();
+        });
     }
 }

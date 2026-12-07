@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\UniqueSlug;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +20,7 @@ class UpdateCategoriaRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -26,10 +28,11 @@ class UpdateCategoriaRequest extends FormRequest
             'nome' => [
                 'required',
                 'string',
-                'max:255',
+                'max:50',
                 'min:3',
                 Rule::unique('categorias')->ignore($this->categoria->id),
-            ]
+                new UniqueSlug('categorias', $this->categoria->id),
+            ],
         ];
     }
 

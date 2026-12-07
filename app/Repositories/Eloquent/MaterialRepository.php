@@ -5,7 +5,8 @@ namespace App\Repositories\Eloquent;
 use App\Helpers\StorageHelper;
 use App\Models\Material;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class MaterialRepository extends BaseRepository
 {
@@ -51,63 +52,46 @@ class MaterialRepository extends BaseRepository
         return $this->model->withTrashed()->find($id);
     }
 
-    /**
-     * Create a new record.
-     */
     public function create(array $data): Material
     {
-        $arquivo = $data['arquivo'] ?? null;
-        unset($data['arquivo']);
-
-        if ($arquivo) {
-            $arquivoPath = StorageHelper::uploadMaterial(
-                $arquivo,
-                $data['titulo'],
-            );
-
-            if ($arquivoPath) {
-                $data['arquivo_path'] = $arquivoPath;
-                $data['tipo'] = $arquivo->getClientOriginalExtension();
-                $data['tamanho'] = $this->formatBytes($arquivo->getSize());
-            } else {
-                throw new \Exception('Falha ao fazer upload do arquivo.');
-            }
-        }
-
-        return parent::create($data);
+        return $this->saveMaterial(null, $data);
     }
 
-    /**
-     * Update an existing record.
-     */
     public function update(int $id, array $data): Material
     {
-        $material = $this->find($id);
+        return $this->saveMaterial($id, $data);
+    }
 
-        if (!$material) {
-            throw new \Exception('Material não encontrado.');
-        }
+    private function saveMaterial(?int $id, array $data): Material
+    {
+        $newPath = null;
+        $oldPath = null;
+        try {
+            $material = DB::transaction(function () use ($id, $data, &$newPath, &$oldPath) {
+                $material = $id === null ? new Material : Material::lockForUpdate()->findOrFail($id);
+                $attributes = collect($data)->except('arquivo')->all();
+                if (! empty($data['arquivo'])) {
+                    $newPath = StorageHelper::uploadMaterial($data['arquivo']);
+                    $oldPath = $material->arquivo_path;
+                    $attributes['arquivo_path'] = $newPath;
+                    $attributes['tipo'] = strtolower($data['arquivo']->getClientOriginalExtension());
+                    $attributes['tamanho'] = $this->formatBytes($data['arquivo']->getSize());
+                }
+                $material->fill($attributes)->save();
 
-        $arquivo = $data['arquivo'] ?? null;
-        unset($data['arquivo']);
-
-        if ($arquivo) {
-            $arquivoPath = StorageHelper::replaceMaterial(
-                $material->arquivo_path,
-                $arquivo,
-                $data['titulo'],
-            );
-
-            if ($arquivoPath) {
-                $data['arquivo_path'] = $arquivoPath;
-                $data['tipo'] = $arquivo->getClientOriginalExtension();
-                $data['tamanho'] = $this->formatBytes($arquivo->getSize());
-            } else {
-                throw new \Exception('Falha ao fazer upload do novo arquivo.');
+                return $material;
+            });
+        } catch (\Throwable $exception) {
+            if ($newPath) {
+                Storage::disk('public')->delete($newPath);
             }
+            throw $exception;
+        }
+        if ($oldPath) {
+            StorageHelper::deleteMaterial($oldPath);
         }
 
-        return parent::update($id, $data);
+        return $material;
     }
 
     /**
@@ -117,7 +101,7 @@ class MaterialRepository extends BaseRepository
     {
         $material = $this->find($id);
 
-        if (!$material) {
+        if (! $material) {
             throw new \Exception('Material não encontrado.');
         }
 
@@ -131,16 +115,17 @@ class MaterialRepository extends BaseRepository
     {
         $material = $this->find($id);
 
-        if (!$material) {
+        if (! $material) {
             throw new \Exception('Material não encontrado.');
         }
 
-        // Delete the file from storage
-        if ($material->arquivo_path) {
-            StorageHelper::deleteMaterial($material->arquivo_path);
+        $path = $material->arquivo_path;
+        DB::transaction(fn () => $material->forceDelete());
+        if ($path) {
+            StorageHelper::deleteMaterial($path);
         }
 
-        return $material->forceDelete();
+        return true;
     }
 
     /**
@@ -150,7 +135,7 @@ class MaterialRepository extends BaseRepository
     {
         $material = $this->find($id);
 
-        if (!$material) {
+        if (! $material) {
             throw new \Exception('Material não encontrado.');
         }
 
@@ -178,23 +163,15 @@ class MaterialRepository extends BaseRepository
      */
     public function bulkForceDelete(array $ids): bool
     {
-        $materiais = $this->model->withTrashed()->whereIn('id', $ids)->get();
-
-        foreach ($materiais as $material) {
-            if ($material->arquivo_path) {
-                StorageHelper::deleteMaterial($material->arquivo_path);
-            }
+        foreach ($ids as $id) {
+            $this->forceDelete((int) $id);
         }
 
-        return $this->model->withTrashed()->whereIn('id', $ids)->forceDelete();
+        return true;
     }
 
     /**
      * Format bytes to human-readable format.
-     *
-     * @param int $bytes
-     * @param int $precision
-     * @return string
      */
     private function formatBytes(int $bytes, int $precision = 2): string
     {
@@ -204,6 +181,6 @@ class MaterialRepository extends BaseRepository
             $bytes /= 1024;
         }
 
-        return round($bytes, $precision) . ' ' . $units[$i];
+        return round($bytes, $precision).' '.$units[$i];
     }
 }

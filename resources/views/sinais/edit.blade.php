@@ -230,15 +230,15 @@
                                         <div class="flex justify-center">
                                             <video controls class="w-full max-w-md rounded-lg border"
                                                 preload="metadata">
-                                                <source src="{{ Storage::url($sinal->video->url_video) }}"
-                                                    type="video/mp4">
+                                                <source src="{{ route('sinais.video', $sinal) }}"
+                                                    >
                                                 Seu navegador não suporta vídeo.
                                             </video>
                                         </div>
                                     </div>
                                 @endif
 
-                                <x-file-input name="video" label="Vídeo do Sinal" accept="video/mp4"
+                                <x-file-input name="video" label="Vídeo do Sinal" accept=".mp4,.avi,.mov,.wmv"
                                     :maxSize="51200" :showPreview="true" previewType="video"
                                     description="Arraste e solte o vídeo ou clique para selecionar apenas caso queira trocar o vídeo atual" />
                                 @error('video')
@@ -254,7 +254,7 @@
                                         class="mb-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                                         @foreach ($sinal->imagens as $imagem)
                                             <div class="relative border rounded-lg overflow-hidden group">
-                                                <img src="{{ Storage::url($imagem->url_imagem) }}"
+                                                <img src="{{ route('sinais.image', [$sinal, $imagem]) }}"
                                                     alt="Imagem do Sinal" class="w-full h-48 object-cover">
                                                 <button type="button" x-data=""
                                                     x-on:click="$dispatch('open-modal', 'delete-image-{{ $imagem->id }}')"
@@ -267,9 +267,12 @@
                                 @endif
                                 <div>
                                     <x-file-input name="imagens[]" label="Adicionar Novas Imagens do Sinal"
-                                        accept="image/jpg,image/jpeg,image/png,image/gif,image/webp,image/svg+xml" :maxSize="10240" :showPreview="true" previewType="image"
-                                        multiple description="Arraste e solte as imagens ou clique para selecionar" />
+                                        accept="image/jpg,image/jpeg,image/png,image/gif,image/webp" :maxSize="5120" :maxFiles="19" :showPreview="true" previewType="image"
+                                        multiple description="Até 19 imagens por envio, com no máximo 5 MB cada." />
                                     @error('imagens')
+                                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                    @enderror
+                                    @error('imagens.*')
                                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                                     @enderror
                                 </div>

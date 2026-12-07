@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Categoria;
 use App\Models\Sinal;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class GlobalSearchController extends Controller
 {
@@ -46,7 +46,7 @@ class GlobalSearchController extends Controller
 
         $results = [];
 
-        $sinais = Sinal::whereIn('status', ['catalogado', 'publicado'])
+        $sinais = Sinal::where('status', 'publicado')
             ->with('categorias')
             ->search($query, self::SINAL_SEARCH_COLUMNS)
             ->limit(5)
@@ -93,10 +93,10 @@ class GlobalSearchController extends Controller
     {
         $description = collect([
             $sinal->definicao,
-            $sinal->config_mao ? 'Configuração de mão: ' . $sinal->config_mao : null,
-            $sinal->movimento ? 'Movimento: ' . $sinal->movimento : null,
-            $sinal->ponto_articulacao ? 'Ponto de articulação: ' . $sinal->ponto_articulacao : null,
-            $sinal->categorias->isNotEmpty() ? 'Categorias: ' . $sinal->categorias->pluck('nome')->join(', ') : null,
+            $sinal->config_mao ? 'Configuração de mão: '.$sinal->config_mao : null,
+            $sinal->movimento ? 'Movimento: '.$sinal->movimento : null,
+            $sinal->ponto_articulacao ? 'Ponto de articulação: '.$sinal->ponto_articulacao : null,
+            $sinal->categorias->isNotEmpty() ? 'Categorias: '.$sinal->categorias->pluck('nome')->join(', ') : null,
         ])->filter()->join(' | ');
 
         return mb_strimwidth($description, 0, 140, '...');
